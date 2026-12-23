@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14171c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calefacción">
+<title>Calefacción</title>
+<style>
+  :root {
+    --fondo: #14171c; --panel: #1d2128; --panel2: #262b34; --borde: #323844;
+    --texto: #eef0f3; --tenue: #98a1b0;
+    --ok: #3ecf8e; --calor: #ff8a3d; --mal: #ff5d5d; --aviso: #f2c14e;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --fondo: #f3f4f6; --panel: #ffffff; --panel2: #f0f1f4; --borde: #dcdfe5;
+      --texto: #161a20; --tenue: #5d6675;
+      --ok: #12905a; --calor: #d9601a; --mal: #c93434; --aviso: #9a6c00;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fondo); color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { min-height: 100dvh; display: flex; justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  main { width: 100%; max-width: 420px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  .pastilla { font-size: 13px; padding: 4px 12px; border-radius: 999px;
+    background: var(--panel2); color: var(--tenue); border: 1px solid var(--borde); }
+  .pastilla.ok { color: var(--ok); border-color: var(--ok); }
+  .pastilla.mal { color: var(--mal); border-color: var(--mal); }
+  .tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: 18px; padding: 20px; margin-bottom: 14px; }
+
+  .centro { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #boton { width: 168px; height: 168px; border-radius: 50%; border: 3px solid var(--borde);
+    background: var(--panel2); color: var(--tenue); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    font: inherit; transition: transform .08s, border-color .2s, color .2s; }
+  #boton:active { transform: scale(.97); }
+  #boton svg { width: 46px; height: 46px; }
+  #boton .nombre { font-size: 18px; font-weight: 600; }
+  #boton.encendido { border-color: var(--calor); color: var(--calor); }
+  #boton.standby { border-color: var(--borde); color: var(--texto); }
+  #boton.espera { border-color: var(--aviso); color: var(--aviso); }
+  #boton:disabled { opacity: .45; cursor: default; }
+  #ayuda { font-size: 14px; color: var(--tenue); min-height: 20px; text-align: center; }
+
+  .potencia { display: flex; align-items: center; justify-content: space-between; }
+  .potencia button { width: 60px; height: 60px; border-radius: 16px; border: 1px solid var(--borde);
+    background: var(--panel2); color: var(--texto); font-size: 30px; line-height: 1; cursor: pointer; }
+  .potencia button:active { transform: scale(.95); }
+  .potencia button:disabled { opacity: .4; cursor: default; }
+  .potencia .valor { text-align: center; }
+  .rotulo { font-size: 13px; color: var(--tenue); }
+  #potencia { font-size: 44px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .barras { display: flex; gap: 4px; margin-top: 16px; }
+  .barras i { flex: 1; height: 6px; border-radius: 3px; background: var(--panel2); }
+  .barras i.on { background: var(--calor); }
+
+  .grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dato { background: var(--panel2); border-radius: 14px; padding: 12px 14px; }
+  .dato .v { font-size: 17px; font-weight: 600; margin-top: 2px; }
+  .dato.activo .v { color: var(--calor); }
+  .dato.alerta .v { color: var(--mal); }
+
+  #aviso { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+    background: var(--texto); color: var(--fondo); padding: 12px 18px; border-radius: 12px; font-size: 15px;
+    max-width: calc(100% - 32px); text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+  #aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+  footer { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--tenue); padding: 4px 6px; }
+  footer button { background: none; border: none; color: var(--tenue); font: inherit; text-decoration: underline; cursor: pointer; padding: 6px; }
+
+  form label { display: block; font-size: 14px; color: var(--tenue); margin: 14px 0 6px; }
+  form input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borde);
+    background: var(--panel2); color: var(--texto); font-size: 16px; }
+  form .enviar { width: 100%; margin-top: 22px; padding: 14px; border-radius: 12px; border: none;
+    background: var(--calor); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+  form p { font-size: 14px; color: var(--tenue); margin: 0; }
+  #errorForm { color: var(--mal); font-size: 14px; min-height: 20px; margin-top: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Calefacción</h1>
+    <span id="conexion" class="pastilla">Conectando…</span>
+  </header>
+
+  <!-- Datos de conexion (solo la primera vez) -->
+  <section id="vistaConfig" class="tarjeta" hidden>
+    <form id="formConfig">
+      <p>Datos del servidor MQTT. Se guardan solo en este teléfono.</p>
+      <label for="cfgHost">Servidor (sin https)</label>
+      <input id="cfgHost" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxxxxxx.ala.us-east-1.emqxsl.com" required>
+      <label for="cfgUser">Usuario</label>
+      <input id="cfgUser" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="cfgPass">Contraseña</label>
+      <input id="cfgPass" type="password" autocomplete="current-password" required>
+      <label for="cfgBase">Tema base</label>
+      <input id="cfgBase" autocomplete="off" autocapitalize="none" spellcheck="false" value="calefaccion" required>
+      <div id="errorForm" aria-live="polite"></div>
+      <button class="enviar" type="submit">Conectar</button>
+    </form>
+  </section>
+
+  <!-- Panel de control -->
+  <div id="vistaPanel" hidden>
+    <section class="tarjeta centro">
+      <button id="boton" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>
+        </svg>
+        <span class="nombre" id="nombreEstado">Sin datos</span>
+      </button>
+      <div id="ayuda" aria-live="polite"></div>
+    </section>
+
+    <section class="tarjeta">
+      <div class="potencia">
+        <button id="menos" type="button" aria-label="Bajar potencia" disabled>−</button>
+        <div class="valor">
+          <div class="rotulo">Potencia</div>
+          <div id="potencia">–</div>
+        </div>
+        <button id="mas" type="button" aria-label="Subir potencia" disabled>+</button>
+      </div>
+      <div class="barras" id="barras" aria-hidden="true"></div>
+    </section>
+
+    <section class="tarjeta grilla">
+      <div class="dato" id="dVent"><div class="rotulo">Ventilador</div><div class="v">–</div></div>
+      <div class="dato" id="dBujia"><div class="rotulo">Bujía</div><div class="v">–</div></div>
+      <div class="dato" id="dBomba"><div class="rotulo">Bomba</div><div class="v">–</div></div>
+      <div class="dato" id="dTension"><div class="rotulo">Batería</div><div class="v">–</div></div>
+    </section>
+
+    <footer>
+      <span id="actualizado">Sin datos todavía</span>
+      <button id="cambiar" type="button">Cambiar conexión</button>
+    </footer>
+  </div>
+</main>
+<div id="aviso" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+<script>
+(function () {
+  var CLAVE = 'calefaccion.cfg';
+  var TENSION_BAJA = 10.0;          // por debajo se marca en rojo con el equipo en reposo
+  var $ = function (id) { return document.getElementById(id); };
+
+  var cliente = null, cfg = null;
+  var estado = null;                // ultimo JSON recibido del ESP32
+  var equipoOnline = false;         // el ESP32 esta conectado al servidor
+  var brokerOk = false;             // esta pagina esta conectada al servidor
+  var ultimaVez = 0;                // momento del ultimo estado recibido
+  var enCurso = null;               // orden esperando respuesta
+  var relojOrden = null, relojAviso = null;
+
+  // ---- almacenamiento local (puede no estar disponible) ----
+  function leerCfg() {
+    try { return JSON.parse(localStorage.getItem(CLAVE)); } catch (e) { return null; }
+  }
+  function guardarCfg(c) {
+    try { localStorage.setItem(CLAVE, JSON.stringify(c)); } catch (e) {}
+  }
+  function borrarCfg() {
+    try { localStorage.removeItem(CLAVE); } catch (e) {}
+  }
+
+  // ---- vistas ----
+  function mostrarConfig(mensaje) {
+    $('vistaPanel').hidden = true;
+    $('vistaConfig').hidden = false;
+    $('errorForm').textContent = mensaje || '';
+    $('conexion').textContent = 'Sin configurar';
+    $('conexion').className = 'pastilla';
+    if (cfg) {
+      $('cfgHost').value = cfg.host; $('cfgUser').value = cfg.user;
+      $('cfgPass').value = cfg.pass; $('cfgBase').value = cfg.base;
+    }
+  }
+  function mostrarPanel() {
+    $('vistaConfig').hidden = true;
+    $('vistaPanel').hidden = false;
+  }
+
+  function avisar(texto) {
+    var a = $('aviso');
+    a.textContent = texto;
+    a.classList.add('ver');
+    clearTimeout(relojAviso);
+    relojAviso = setTimeout(function () { a.classList.remove('ver'); }, 4500);
+  }
+
+  // ---- dibujo ----
+  function dato(id, texto, clase) {
+    var d = $(id);
+    d.querySelector('.v').textContent = texto;
+    d.className = 'dato' + (clase ? ' ' + clase : '');
+  }
+
+  function dibujar() {
+    var pastilla = $('conexion');
+    if (!brokerOk) { pastilla.textContent = 'Sin conexión'; pastilla.className = 'pastilla mal'; }
+    else if (!equipoOnline) { pastilla.textContent = 'Equipo desconectado'; pastilla.className = 'pastilla mal'; }
+    else { pastilla.textContent = 'En línea'; pastilla.className = 'pastilla ok'; }
+
+    var hayEnlace = brokerOk && equipoOnline;
+    var e = estado;
+    var busOk = !!(e && e.bus);
+    var boton = $('boton'), nombre = $('nombreEstado'), ayuda = $('ayuda');
+    var encendido = busOk && e.estado === 'encendido';
+    var standby = busOk && e.estado === 'standby';
+
+    boton.className = '';
+    if (enCurso) {
+      boton.classList.add('espera');
+      nombre.textContent = 'Enviando…';
+      ayuda.textContent = 'Esperando confirmación del equipo';
+    } else if (!hayEnlace) {
+      nombre.textContent = 'Sin datos';
+      ayuda.textContent = brokerOk ? 'El ESP32 no está conectado a internet' : 'Reconectando con el servidor…';
+    } else if (!busOk) {
+      nombre.textContent = 'Sin lectura';
+      ayuda.textContent = 'El ESP32 no recibe datos de la calefacción';
+    } else if (encendido) {
+      boton.classList.add('encendido');
+      nombre.textContent = 'Encendida';
+      ayuda.textContent = 'Tocar para apagar';
+    } else if (standby) {
+      boton.classList.add('standby');
+      nombre.textContent = 'Apagada';
+      ayuda.textContent = 'Tocar para encender';
+    } else {
+      nombre.textContent = 'Estado desconocido';
+      ayuda.textContent = '';
+    }
+
+    var puedeMandar = hayEnlace && !enCurso;
+    boton.disabled = !(puedeMandar && (encendido || standby));
+
+    var pot = (hayEnlace && busOk && e.potencia >= 1 && e.potencia <= 10) ? e.potencia : null;
+    $('potencia').textContent = pot === null ? '–' : pot;
+    $('mas').disabled = !(puedeMandar && pot !== null && pot < 10);
+    $('menos').disabled = !(puedeMandar && pot !== null && pot > 1);
+    var barras = $('barras').children;
+    for (var i = 0; i < barras.length; i++) barras[i].className = (pot !== null && i < pot) ? 'on' : '';
+
+    if (!hayEnlace || !busOk) {
+      dato('dVent', '–'); dato('dBujia', '–'); dato('dBomba', '–'); dato('dTension', '–');
+    } else {
+      if (e.ventilador) dato('dVent', e.ventVel > 0 ? 'Girando · ' + e.ventVel : 'Arrancando', 'activo');
+      else dato('dVent', e.ventVel > 0 ? 'Deteniéndose' : 'Detenido');
+      dato('dBujia', e.bujia ? Math.round(e.bujiaW) + ' W' : 'Apagada', e.bujia ? 'activo' : '');
+      dato('dBomba', e.bomba ? 'Funcionando' : 'Detenida', e.bomba ? 'activo' : '');
+      var baja = !e.bujia && e.tension > 0 && e.tension < TENSION_BAJA;
+      dato('dTension', e.tension.toFixed(1).replace('.', ',') + ' V', baja ? 'alerta' : '');
+    }
+    dibujarHora();
+  }
+
+  function dibujarHora() {
+    var t = $('actualizado');
+    if (!ultimaVez) { t.textContent = 'Sin datos todavía'; return; }
+    var s = Math.round((Date.now() - ultimaVez) / 1000);
+    if (s < 5) t.textContent = 'Actualizado recién';
+    else if (s < 60) t.textContent = 'Actualizado hace ' + s + ' s';
+    else t.textContent = 'Actualizado hace ' + Math.round(s / 60) + ' min';
+  }
+
+  // ---- ordenes ----
+  function mandar(orden) {
+    if (!cliente || !brokerOk || !equipoOnline || enCurso) return;
+    enCurso = orden;
+    cliente.publish(cfg.base + '/orden', orden, { qos: 1 });
+    clearTimeout(relojOrden);
+    relojOrden = setTimeout(function () {
+      if (enCurso) { enCurso = null; avisar('El equipo no respondió a la orden'); dibujar(); }
+    }, 15000);
+    dibujar();
+  }
+
+  // ---- conexion ----
+  function conectar() {
+    if (cliente) { try { cliente.end(true); } catch (e) {} cliente = null; }
+    brokerOk = false; equipoOnline = false; estado = null; ultimaVez = 0; enCurso = null;
+    mostrarPanel();
+    dibujar();
+
+    var url = 'wss://' + cfg.host + ':8084/mqtt';
+    cliente = mqtt.connect(url, {
+      username: cfg.user, password: cfg.pass,
+      clientId: 'web-' + Math.random().toString(16).slice(2, 10),
+      keepalive: 30, reconnectPeriod: 3000, connectTimeout: 10000, clean: true
+    });
+
+    cliente.on('connect', function () {
+      brokerOk = true;
+      cliente.subscribe([cfg.base + '/estado', cfg.base + '/conexion', cfg.base + '/aviso'], { qos: 1 });
+      dibujar();
+    });
+    cliente.on('close', function () { brokerOk = false; dibujar(); });
+    cliente.on('error', function (err) {
+      var texto = String(err && err.message || err);
+      if (/not authorized|bad user|password/i.test(texto)) {
+        try { cliente.end(true); } catch (e) {}
+        cliente = null;
+        mostrarConfig('Usuario o contraseña incorrectos.');
+      }
+    });
+    cliente.on('message', function (tema, datos) {
+      var texto = datos.toString();
+      if (tema === cfg.base + '/conexion') {
+        equipoOnline = (texto === 'online');
+      } else if (tema === cfg.base + '/estado') {
+        try { estado = JSON.parse(texto); ultimaVez = Date.now(); } catch (e) {}
+      } else if (tema === cfg.base + '/aviso') {
+        enCurso = null;
+        clearTimeout(relojOrden);
+        avisar(texto);
+      }
+      dibujar();
+    });
+  }
+
+  // ---- eventos ----
+  $('boton').addEventListener('click', function () {
+    if (!estado) return;
+    if (estado.estado === 'encendido') mandar('OFF');
+    else if (estado.estado === 'standby') mandar('ON');
+  });
+  $('mas').addEventListener('click', function () { mandar('+'); });
+  $('menos').addEventListener('click', function () { mandar('-'); });
+  $('cambiar').addEventListener('click', function () {
+    if (cliente) { try { cliente.end(true); } catch (e) {} cliente = null; }
+    mostrarConfig('');
+  });
+  $('formConfig').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var host = $('cfgHost').value.trim().replace(/^[a-z]+:\/\//i, '').replace(/[:\/].*$/, '');
+    var user = $('cfgUser').value.trim(), pass = $('cfgPass').value, base = $('cfgBase').value.trim().replace(/\/+$/, '');
+    if (!host || !user || !pass || !base) { $('errorForm').textContent = 'Completar los cuatro campos.'; return; }
+    cfg = { host: host, user: user, pass: pass, base: base };
+    guardarCfg(cfg);
+    conectar();
+  });
+
+  // ---- arranque ----
+  var cont = $('barras');
+  for (var i = 0; i < 10; i++) cont.appendChild(document.createElement('i'));
+  setInterval(dibujarHora, 5000);
+
+  if (typeof mqtt === 'undefined') {
+    mostrarConfig('No se pudo cargar la librería MQTT. Revisar la conexión a internet y recargar.');
+    return;
+  }
+  cfg = leerCfg();
+  if (cfg && cfg.host) conectar(); else { cfg = null; borrarCfg(); mostrarConfig(''); }
+})();
+</script>
+</body>
+</html>
