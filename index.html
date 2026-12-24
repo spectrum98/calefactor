@@ -48,6 +48,7 @@
   #boton.espera { border-color: var(--aviso); color: var(--aviso); }
   #boton:disabled { opacity: .45; cursor: default; }
   #ayuda { font-size: 14px; color: var(--tenue); min-height: 20px; text-align: center; }
+  #boton.espera:disabled { opacity: 1; }
 
   .potencia { display: flex; align-items: center; justify-content: space-between; }
   .potencia button { width: 60px; height: 60px; border-radius: 16px; border: 1px solid var(--borde);
@@ -217,6 +218,7 @@
     var boton = $('boton'), nombre = $('nombreEstado'), ayuda = $('ayuda');
     var encendido = busOk && e.estado === 'encendido';
     var standby = busOk && e.estado === 'standby';
+    var limpiando = busOk && e.estado === 'limpiando';
 
     boton.className = '';
     if (enCurso) {
@@ -233,6 +235,10 @@
       boton.classList.add('encendido');
       nombre.textContent = 'Encendida';
       ayuda.textContent = 'Tocar para apagar';
+    } else if (limpiando) {
+      boton.classList.add('espera');
+      nombre.textContent = 'Limpiando';
+      ayuda.textContent = 'Apagándose. Puede tardar varios minutos';
     } else if (standby) {
       boton.classList.add('standby');
       nombre.textContent = 'Apagada';
