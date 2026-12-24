@@ -138,6 +138,8 @@
       <div class="dato" id="dBujia"><div class="rotulo">Bujía</div><div class="v">–</div></div>
       <div class="dato" id="dBomba"><div class="rotulo">Bomba</div><div class="v">–</div></div>
       <div class="dato" id="dTension"><div class="rotulo">Batería</div><div class="v">–</div></div>
+      <div class="dato" id="dAmbiente"><div class="rotulo">Ambiente</div><div class="v">–</div></div>
+      <div class="dato" id="dCamara"><div class="rotulo">Cámara</div><div class="v">–</div></div>
     </section>
 
     <footer>
@@ -206,6 +208,18 @@
     d.className = 'dato' + (clase ? ' ' + clase : '');
   }
 
+  // Temperatura sin decimales y sin redondear, igual que el display. Para que no salte
+  // entre dos numeros cuando la lectura esta justo en el limite (28,9 / 29,0), el numero
+  // mostrado solo cambia si la lectura se aleja al menos 0,3 del borde.
+  var gradosVistos = {};
+  function grados(clave, v) {
+    if (typeof v !== 'number' || v <= 0) return '–';
+    var antes = gradosVistos[clave];
+    if (antes === undefined || v >= antes + 1.3 || v < antes - 0.3) antes = Math.floor(v);
+    gradosVistos[clave] = antes;
+    return antes + ' °C';
+  }
+
   function dibujar() {
     var pastilla = $('conexion');
     if (!brokerOk) { pastilla.textContent = 'Sin conexión'; pastilla.className = 'pastilla mal'; }
@@ -259,7 +273,7 @@
     for (var i = 0; i < barras.length; i++) barras[i].className = (pot !== null && i < pot) ? 'on' : '';
 
     if (!hayEnlace || !busOk) {
-      dato('dVent', '–'); dato('dBujia', '–'); dato('dBomba', '–'); dato('dTension', '–');
+      dato('dVent', '–'); dato('dBujia', '–'); dato('dBomba', '–'); dato('dTension', '–'); dato('dAmbiente', '–'); dato('dCamara', '–'); gradosVistos = {};
     } else {
       if (e.ventilador) dato('dVent', e.ventVel > 0 ? 'Girando · ' + e.ventVel : 'Arrancando', 'activo');
       else dato('dVent', e.ventVel > 0 ? 'Deteniéndose' : 'Detenido');
@@ -267,6 +281,8 @@
       dato('dBomba', e.bomba ? 'Funcionando' : 'Detenida', e.bomba ? 'activo' : '');
       var baja = !e.bujia && e.tension > 0 && e.tension < TENSION_BAJA;
       dato('dTension', e.tension.toFixed(1).replace('.', ',') + ' V', baja ? 'alerta' : '');
+      dato('dAmbiente', grados('ambiente', e.ambiente));
+      dato('dCamara', grados('camara', e.temp));
     }
     dibujarHora();
   }
