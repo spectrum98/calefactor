@@ -29,6 +29,7 @@
   main { width: 100%; max-width: 420px; }
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
   h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  .cual { font-size: 13px; color: var(--tenue); min-height: 18px; }
   .pastilla { font-size: 13px; padding: 4px 12px; border-radius: 999px;
     background: var(--panel2); color: var(--tenue); border: 1px solid var(--borde); }
   .pastilla.ok { color: var(--ok); border-color: var(--ok); }
@@ -82,13 +83,24 @@
     background: var(--calor); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
   form p { font-size: 14px; color: var(--tenue); margin: 0; }
   #errorForm { color: var(--mal); font-size: 14px; min-height: 20px; margin-top: 12px; }
+  h2 { font-size: 17px; font-weight: 600; margin: 0 0 8px; }
+  .nota { font-size: 14px; color: var(--tenue); margin: 0; min-height: 20px; }
+  .remoto { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 14px; }
+  .remoto button, .volver { padding: 18px 10px; border-radius: 14px; border: 1px solid var(--borde);
+    background: var(--panel2); color: var(--texto); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .remoto button:active { transform: scale(.97); }
+  .remoto button:disabled { opacity: .4; cursor: default; }
+  .volver { width: 100%; margin-top: 16px; padding: 14px; font-weight: 400; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Calefacción</h1>
+    <div>
+      <h1>Calefacción</h1>
+      <div id="cual" class="cual"></div>
+    </div>
     <span id="conexion" class="pastilla">Conectando…</span>
   </header>
 
@@ -144,9 +156,28 @@
 
     <footer>
       <span id="actualizado">Sin datos todavía</span>
-      <button id="cambiar" type="button">Cambiar conexión</button>
+      <span>
+        <button id="abrirRemoto" type="button">Control remoto</button>
+        <button id="cambiar" type="button">Conexión</button>
+      </span>
     </footer>
   </div>
+
+  <!-- Botones del control remoto, para registrarlo en el calefactor -->
+  <section id="vistaRemoto" class="tarjeta" hidden>
+    <h2>Control remoto</h2>
+    <p class="nota">Estos botones emiten la señal del control tal cual, sin comprobar el estado del equipo.
+      Sirven para registrar el control en el calefactor: poné el calefactor en modo de registro
+      y tocá el botón que te pida.</p>
+    <div class="remoto">
+      <button type="button" data-rf="RF_ON">Encender</button>
+      <button type="button" data-rf="RF_OFF">Apagar</button>
+      <button type="button" data-rf="RF_MENOS">Potencia −</button>
+      <button type="button" data-rf="RF_MAS">Potencia +</button>
+    </div>
+    <div id="estadoRemoto" class="nota" aria-live="polite"></div>
+    <button id="cerrarRemoto" class="volver" type="button">Volver</button>
+  </section>
 </main>
 <div id="aviso" role="status" aria-live="polite"></div>
 
@@ -164,6 +195,7 @@
   var ultimaVez = 0;                // momento del ultimo estado recibido
   var enCurso = null;               // orden esperando respuesta
   var relojOrden = null, relojAviso = null;
+  var rfOcupado = false;            // pausa breve entre dos senales del control remoto
 
   // ---- almacenamiento local (puede no estar disponible) ----
   function leerCfg() {
@@ -179,6 +211,8 @@
   // ---- vistas ----
   function mostrarConfig(mensaje) {
     $('vistaPanel').hidden = true;
+    $('vistaRemoto').hidden = true;
+    $('cual').textContent = '';
     $('vistaConfig').hidden = false;
     $('errorForm').textContent = mensaje || '';
     $('conexion').textContent = 'Sin configurar';
@@ -188,7 +222,15 @@
       $('cfgPass').value = cfg.pass; $('cfgBase').value = cfg.base;
     }
   }
+  function mostrarRemoto() {
+    $('vistaPanel').hidden = true;
+    $('vistaConfig').hidden = true;
+    $('vistaRemoto').hidden = false;
+    dibujar();
+  }
   function mostrarPanel() {
+    $('vistaRemoto').hidden = true;
+    $('cual').textContent = cfg ? cfg.base : '';
     $('vistaConfig').hidden = true;
     $('vistaPanel').hidden = false;
   }
@@ -261,6 +303,11 @@
       nombre.textContent = 'Estado desconocido';
       ayuda.textContent = '';
     }
+
+    // Botones del control remoto: solo necesitan que el ESP32 este en linea
+    var botonesRf = document.querySelectorAll('.remoto button');
+    for (var b = 0; b < botonesRf.length; b++) botonesRf[b].disabled = !hayEnlace || rfOcupado;
+    $('estadoRemoto').textContent = hayEnlace ? '' : 'El ESP32 no está en línea; no se puede enviar.';
 
     var puedeMandar = hayEnlace && !enCurso;
     boton.disabled = !(puedeMandar && (encendido || standby));
@@ -359,6 +406,16 @@
   });
   $('mas').addEventListener('click', function () { mandar('+'); });
   $('menos').addEventListener('click', function () { mandar('-'); });
+  $('abrirRemoto').addEventListener('click', mostrarRemoto);
+  $('cerrarRemoto').addEventListener('click', function () { mostrarPanel(); dibujar(); });
+  document.querySelector('.remoto').addEventListener('click', function (ev) {
+    var orden = ev.target && ev.target.getAttribute('data-rf');
+    if (!orden || !cliente || !brokerOk || !equipoOnline || rfOcupado) return;
+    cliente.publish(cfg.base + '/orden', orden, { qos: 1 });
+    rfOcupado = true;                // el ESP32 tarda cerca de medio segundo en emitir
+    dibujar();
+    setTimeout(function () { rfOcupado = false; dibujar(); }, 1200);
+  });
   $('cambiar').addEventListener('click', function () {
     if (cliente) { try { cliente.end(true); } catch (e) {} cliente = null; }
     mostrarConfig('');
